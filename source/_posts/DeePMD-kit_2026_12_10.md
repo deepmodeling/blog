@@ -1,0 +1,56 @@
+---
+title: "What Can DP Do Too? Revealing How Nitrogen Doping Weakens Thermal Conductivity Anisotropy in Silicon Carbide"
+date: 2026-12-10
+categories:
+- DeePMD-kit
+---
+
+4H-SiC is often made n-type conductive through nitrogen doping. During device operation, heat is conducted both along the substrate normal and within the basal plane; therefore, if doping affects the thermal conductivity in the two directions differently, it changes the material's thermal transport anisotropy. Existing studies have mostly focused on the overall reduction of thermal conductivity by doping, but why the two directions decrease to different extents at the atomic scale still requires simultaneous analysis of the doping structure, phonon lifetime, and vibrational direction. Low-concentration doping also requires large simulation systems, and first-principles calculations alone can hardly cover the corresponding length scales.
+
+
+<!-- more -->
+The team of Zhaofu Zhang at Wuhan University published a research article in Acta Materialia, “Concentration-dependent suppression of thermal anisotropy in 4H-SiC by nitrogen doping,” in which they developed a neural network potential covering different nitrogen concentrations and substitutional sites, and calculated the directional thermal conductivity of 4H-SiC. The study found that with increasing nitrogen concentration, both the thermal conductivity and its anisotropy decrease; analysis of the phonon spectrum, localized vibrations, and polarization directions further explains this change.
+
+## From Two Substitutional Sites to a Unified Interatomic Potential
+
+4H-SiC has an ABAC stacking sequence along the crystal c-axis and contains two types of carbon sites, h and k, with different local environments. In the paper, nitrogen atoms are substituted for carbon atoms at these two types of sites, and several supercell sizes are used to cover different doping concentrations. The initial structures are also subjected to lattice scaling, atomic perturbations, and ab initio molecular dynamics sampling, so that the training data are not limited to equilibrium crystals. The question the study asks is whether a single potential-energy model can describe both undoped and nitrogen-doped structures and their thermal vibrations, and therefore allow comparison of the two heat transport directions.
+
+The study first uses density functional theory to calculate structure energies and atomic forces. The initial training set contains 1050 configurations, after which active learning is used to find structures with large discrepancies in model predictions, and these are then labeled with first-principles calculations. After 19 iterations, the final dataset contains 7535 configurations. This workflow incorporates structural perturbations with different nitrogen concentrations, substitutional positions, and finite-temperature conditions into a single model; it also makes the large-system molecular dynamics calculations required for low doping concentrations a feasible path in this work.
+
+## How DeePMD-kit Supports Thermal Transport Calculations for Doped Silicon Carbide
+
+The methods section of the paper explicitly states that the neural network potential is trained using the DeepPot-SE descriptor in DeePMD-kit, with the training set expanded through the DP-GEN framework. Here, DeePMD-kit performs the fitting from first-principles energies and atomic forces to the interatomic potential; DP-GEN uses force-prediction discrepancies among models to select new configurations. After training, the study calls this potential in LAMMPS to perform molecular dynamics simulations, calculates thermal conductivity from equilibrium trajectories and the Green–Kubo method, and then analyzes spectral energy density and phonon lifetimes. First-principles and ShengBTE calculations are used for independent comparison and should not be conflated with molecular dynamics results.
+
+The study validates the potential using energies, atomic forces, and phonon dispersion. The paper randomly selects 1000 configurations from the original training dataset, and the root-mean-square errors of the model-predicted energies and atomic forces relative to first-principles results are 2.03 meV/atom and 39.98 meV/Å, respectively. The phonon dispersion of undoped 4H-SiC agrees overall with first-principles calculations, with only small deviations in the high-frequency optical branches near the A point. The nitrogen-doped model can also reproduce the softening of low-frequency acoustic branches and the narrowing of the gap between optical branches; the paper therefore further uses it to study thermal transport, rather than inferring final thermal conductivity solely from training errors.
+
+Both types of carbon sites are included in the model validation, but the subsequent thermal transport analysis mainly focuses on the k site. The paper compares the phonon dispersion of the two substitutional structures and finds little difference; it also reports that at room temperature, the in-plane and out-of-plane thermal conductivities of the h-site doping model are 139.5 and 129.2 W/(m·K), while the k-site model gives 120.0 and 104.0 W/(m·K), of similar magnitude. This comparison shows that the study does not treat the prediction for one substitutional position as the sole result for all structures, and it clarifies the scope of the subsequent analysis focused on the k-site model.
+
+## How the Two Heat Transport Directions Change as Nitrogen Concentration Increases
+
+At 300 K, the paper uses equilibrium molecular dynamics to calculate the in-plane and out-of-plane thermal conductivity at four nitrogen concentrations (see Fig. 1). The lowest concentration is 1.43 × 10¹⁹ cm⁻³ and the highest is 2.98 × 10²¹ cm⁻³. As the concentration increases, the thermal conductivity in both directions decreases; at the highest concentration, the in-plane and out-of-plane values are 103.6 ± 5.7 and 85.0 ± 5.4 W/(m·K), which the paper says are about 75% lower than those of the undoped system. The highest concentration is higher than commonly used concentrations; the study treats it as a theoretical condition for analyzing the upper limit of impurity scattering effects, and it should not be regarded as a routine device doping level.
+
+At the lowest concentration, the in-plane and out-of-plane thermal conductivities are 230.8 ± 13.0 and 168.9 ± 13.8 W/(m·K), respectively. The paper points out that this concentration belongs to the typical doping level in SiC power devices, and the calculated thermal conductivity is consistent with the measured results cited in the paper. The sequence from the lowest to the highest concentration allows the study to examine both the practically relevant low-doping regime and the high-doping regime used to identify the upper limit of impurity scattering.
+
+<center><img src="https://dp-public.oss-cn-beijing.aliyuncs.com/community/Blog%20Files/DeePMD-kit_2026_12_10/pic8.png" pic_center width="100%" height="100%" /></center>
+
+Fig. 1. The thermal conductivity of N-doped 4H-SiC as a function of correlation time at 300 K with the N doping concentration of (a) nN = 1.43 × 10¹⁹ cm⁻³, (b) nN = 1.06 × 10²⁰ cm⁻³, (c) nN = 9.93 × 10²⁰ cm⁻³, and (d) nN = 2.98 × 10²¹ cm⁻³, respectively. (Original paper Fig. 3)
+
+The paper defines the thermal conductivity anisotropy factor as the difference between the in-plane and out-of-plane thermal conductivity divided by their average. In the order of the four increasing concentrations, this factor is 0.31, 0.27, 0.24, and 0.20, respectively. That is, nitrogen doping does not simply reduce the thermal conductivity in all directions by the same proportion; instead, it gradually narrows the difference between the two directions. For the highest-doping model, the paper also uses first-principles methods to obtain in-plane and out-of-plane values of 120.0 and 104.0 W/(m·K), and reports that under this method the anisotropy factor decreases from 0.33 in the undoped case to 0.13. The latter two results come from first-principles calculations and should be understood separately from the molecular dynamics value of 0.20.
+
+## Explanations from Phonon Lifetimes and Vibrational Directions
+
+The reduction in thermal conductivity corresponds to impeded phonon transport, but knowing only the thermal conductivity values cannot explain the cause. The study extracts the spectral energy density from molecular dynamics trajectories and finds that the main peak positions and frequency ranges change little after nitrogen doping, while the spectral peaks broaden noticeably (see Fig. 2). After projection along the Γ—M direction, the spectral lines of the doped system are also broader. The phonon lifetimes obtained by fitting the spectral peaks with Lorentzian functions generally shorten over the examined frequency range, especially for vibrational modes below the gap. This is consistent with stronger phonon scattering and reduced thermal conductivity.
+
+<center><img src="https://dp-public.oss-cn-beijing.aliyuncs.com/community/Blog%20Files/DeePMD-kit_2026_12_10/pic11.png" pic_center width="100%" height="100%" /></center>
+
+Fig. 2. (a) Spectral energy density (SED) of pristine (dark line) and N-doped (red line) SiC using the EMD-NNP at the Γ point. (b) Projected SED along the Γ—M on the phonon dispersion of pristine (left) and N-doped (right) SiC. (c) Phonon relaxation time fitted with SED of pristine (dark dot) and N-doped (red dot) SiC. (Original paper Fig. 4)
+
+Using a Si₃₆C₃₅N model with about 1.4% N doping as an example, the study decomposes the vibrational intensity into regions around nitrogen and its neighboring atoms and finds that some modes between 7 and 17 THz are more concentrated near the dopant sites. Localization does not mean that all frequencies contribute equally to thermal transport: the paper points out that phonons below 20 THz contribute about 99.5% of the total thermal conductivity, among which those below 10 THz contribute about 86%. Therefore, scattering of low-frequency modes and changes in polarization directions are more directly relevant to thermal conductivity than the number of high-frequency localized modes. Projections of vibrational directions for different phonon modes show that nitrogen doping increases the out-of-plane polarization component while making the directional distribution more disordered; the paper links this change to stronger suppression of in-plane thermal transport and reduced anisotropy.
+
+## Summary
+
+This study uses a potential trained with DeePMD-kit to connect nitrogen substitutional structures, finite-temperature trajectories, and directional thermal conductivity calculations. Simulations at 300 K show that as nitrogen concentration increases, both the thermal conductivity and anisotropy factor of 4H-SiC decrease; spectral peak broadening, shortened phonon lifetimes, and changes in vibrational polarization provide an atomic-scale explanation for this directional difference. The high-concentration models in the paper are mainly used to identify the theoretical upper limit of doping effects.
+
+Article link:
+
+https://doi.org/10.1016/j.actamat.2026.122731
